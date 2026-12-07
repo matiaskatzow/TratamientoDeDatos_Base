@@ -34,21 +34,23 @@ La carga inicial revela una matriz de **10,191 filas y 25 columnas** con una mez
 ### 1.1 Adquisición del Dataset y Diagnóstico Inicial
 """
 
+from pathlib import Path
 import random
 import numpy as np
 import pandas as pd
-from IPython.display import display
+try:
+    from IPython.display import display
+except ImportError:
+    display = print
 import matplotlib.pyplot as plt
 
-#1_ Nombre del archivo (añadir .csv)
-nombre_archivo = "CarPublicactions.csv"
+# 1_ Carga del dataset: prioriza copia local del repositorio y usa GitHub raw como respaldo (Colab)
+ruta_local = Path(__file__).resolve().parent / "data" / "raw" / "CarPublicactions.csv" if "__file__" in globals() else Path("data/raw/CarPublicactions.csv")
+url_git = "https://raw.githubusercontent.com/matiaskatzow/TratamientoDeDatos_Base/main/proyectos/01_mercado_automotor_python_ml/data/raw/CarPublicactions.csv"
+fuente_datos = ruta_local if ruta_local.exists() else url_git
 
-#2_ URL
-url_git = f"https://raw.githubusercontent.com/matiaskatzow/TratamientoDeDatos_Base/main/{nombre_archivo}"
-
-#3_ Importación del archivo y guardado en la variable
-# Usamos sep=';' ya que muchos datasets locales de Argentina utilizan punto y coma.
-df = pd.read_csv(url_git, sep=';')
+# 2_ Importación del archivo (sep=';' según formato de origen)
+df = pd.read_csv(fuente_datos, sep=';')
 
 # Informacion Inicial de los datos
 print("Info datos")
@@ -911,8 +913,14 @@ print("Estructura del DataFrame a exportar:")
 print("Dimensiones (shape):", df_exportar.shape)
 display(df_exportar.head())
 
-# 3. Guardamos y descargamos el archivo final
-df_exportar.to_csv('df_modelos_aptos_limpio.csv', index=False, encoding='utf-8-sig')
+# 3. Guardamos el archivo final (y lo descargamos automáticamente si se ejecuta en Google Colab)
+ruta_salida = (Path(__file__).resolve().parent / "data" / "processed" / "df_modelos_aptos_limpio.csv") if "__file__" in globals() else Path("df_modelos_aptos_limpio.csv")
+ruta_salida.parent.mkdir(parents=True, exist_ok=True)
+df_exportar.to_csv(ruta_salida, index=False, encoding='utf-8-sig')
+print(f"Dataset limpio guardado en: {ruta_salida}")
 
-from google.colab import files
-files.download('df_modelos_aptos_limpio.csv')
+try:
+    from google.colab import files
+    files.download(str(ruta_salida))
+except ImportError:
+    pass
